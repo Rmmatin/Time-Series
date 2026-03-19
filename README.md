@@ -1,0 +1,1 @@
+ This project will explore the popularity trends in Great Britain of two global music artists, Beyonce and Taylor Swift. The data is sourced from Google Trends and I will also be using Meta’s Prophet forecasting system to model and predict search interests in the future.
