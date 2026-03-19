@@ -1,0 +1,117 @@
+---
+title: "MTH6139 Time Series" 
+subtitle: "Coursework 1" 
+author: "Reyhana Mehreen Matin" 
+date: "Spring term 2026" 
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+    theme: spacelab 
+    highlight: tango
+---
+ 
+```{r, echo=FALSE}
+# This code will display the QMUL logo at the top right of the page
+# Do not change this code
+htmltools::img(src = knitr::image_uri("images/QMlogo.png"),
+               alt = 'logo',
+               style = 'position:absolute; top:0; right:0; padding:10px; width:20%;')
+```
+
+# Introduction
+
+This project will explore the popularity trends in Great Britain of two global music artists, Beyonce and Taylor Swift. The data is sourced from Google Trends and I will also be using Meta's Prophet forecasting system to model and predict search interests in the future.
+
+# Load relevant libraries
+
+```{r}
+library(gtrendsR)
+library(prophet)
+library(dplyr)
+```
+
+# Get search trends for both artists in GB from 2009 to 2026
+
+```{r}
+Beyonce <- gtrends("Beyonce", geo = "GB", time = "2009-01-01 2026-01-01")
+
+TaylorSwift <- gtrends("Taylor Swift", geo = "GB", time = "2009-01-01 2026-01-01")
+```
+
+# Plot the Google Trend for both artists
+
+```{r}
+plot(Beyonce)
+
+plot(TaylorSwift)
+```
+
+We can see several spikes of search interests. These spikes often are due to major events like album or tour releases, viral performances or celebrity drama.
+Public interest helps market interest. 
+
+Beyonce's search spikes correspond to her album releases and tour dates. For example, the spike in the searches in 2013 would be Beyonce's Superbowl performance. One thing I find interesting is how large the spike in interest is for Taylor Swift compared to Beyonce. Taylor swift shows a higher search interest in Britain, particularly in June 2024 possibly due to her very popular tour dates in the UK. Beyonce, while popular shows smaller and less frequent spikes.
+
+
+# Prepare the data for prophet
+Prophet requires a column 'ds' containing the date for each observation and 'y' values.
+
+```{r}
+Beyonce_df <- data.frame( ds = as.Date(Beyonce$interest_over_time$date), y=Beyonce$interest_over_time$hits)
+
+TaylorSwift_df <- data.frame( ds = as.Date(TaylorSwift$interest_over_time$date), y=TaylorSwift$interest_over_time$hits)
+```
+
+Here we have a tidy data frame that Prophet can use for forecasting.
+
+```{r}
+BeyonceModel <- prophet(Beyonce_df, weekly.seasonality=TRUE, daily.seasonality=TRUE)
+
+TaylorSwiftModel <- prophet(TaylorSwift_df, weekly.seasonality=TRUE, daily.seasonality=TRUE)
+```
+
+# Forecast the data using Prophet
+
+We generate predictions for the future over the next 12 months.
+
+```{r}
+BeyonceFuture <- make_future_dataframe(BeyonceModel, 12)
+BeyonceForecast <- predict(BeyonceModel,BeyonceFuture)
+
+TaylorSwiftFuture <- make_future_dataframe(TaylorSwiftModel, 12)
+TaylorSwiftForecast <- predict(TaylorSwiftModel,TaylorSwiftFuture)
+```
+
+# Plot the forecast
+```{r}
+plot(BeyonceModel, BeyonceForecast)
+
+plot(TaylorSwiftModel, TaylorSwiftForecast)
+```
+
+Here we can see the black points showing the actual search interests over time. The blue forecast line represents the trend and seasonal patterns.
+
+It does capture the general behaviour of the search but does not capture all the points. This is because the Google trend searches will spike at random events which is difficult for prophet to predict. The plot predicts there will be a spike in searches in the next year. We can see here Taylor Swift searches gradually increase and will continue to increase in the future. 
+
+
+```{r}
+prophet_plot_components(BeyonceModel, BeyonceForecast)
+
+prophet_plot_components(TaylorSwiftModel, TaylorSwiftForecast)
+```
+
+These plots decompose trends into long term growth, weekly, yearly and even daily seasonality. The trend for Beyonce has decreased whereas Taylor's trend has gone up.
+
+These plots are useful, as they can help artists identify the optimal times of the year for tours or the best days of the week to release albums. For example, Beyonce would release new music on Fridays, and we can see in the plot there is high engagement on Fridays.
+
+# Conclusion
+
+To summarise, both Beyonce and Taylor show fluctuations in public interest over time with clear peaks for events like album and tour releases. 
+These trends not only show the cultural influence on popular media but also have economic implications. Higher public attention can drive ticket sales, merchandise revenue and tourism. Prophet captures the overall patterns and seasonality, while the major peaks in the plots highlight the importance of real life random events.
+
+
+# References
+
+- Google Trends: https://trends.google.com/home
+- Meta Prophet: https://facebook.github.io/prophet/docs/quick_start.html#r-api
+- Taylor Swift Uk Tour 2024: https://tstheerastour.taylorswift.com/
